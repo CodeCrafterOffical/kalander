@@ -1,0 +1,10 @@
+{
+  "name": "Noir Calendar",
+  "short_name": "Noir Calendar",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#090909",
+  "theme_color": "#090909",
+  "description": "Minimalistischer Kalender in dunklem Design.",
+  "icons": []
+}

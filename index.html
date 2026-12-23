@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090909">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Noir Calendar">
+  <link rel="manifest" href="manifest.webmanifest">
+  <title>Noir Calendar</title>
+  <style>
+    :root { color-scheme: dark; --bg:#090909; --panel:#141414; --panel2:#1b1b1b; --line:#292929; --muted:#858585; --text:#f4f4f4; --accent:#d8d8d8; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; min-height:100vh; }
+    button,input,textarea { font:inherit; }
+    button { color:inherit; cursor:pointer; }
+    .app { max-width:900px; margin:auto; padding: max(22px,env(safe-area-inset-top)) 18px max(28px,env(safe-area-inset-bottom)); }
+    header { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:30px; }
+    .brand { font-size:12px; letter-spacing:.28em; color:#aaa; font-weight:650; }
+    .view-switch { display:flex; background:#171717; border:1px solid var(--line); padding:3px; border-radius:12px; }
+    .view-switch button { border:0; background:transparent; color:#999; padding:8px 13px; border-radius:9px; font-size:13px; }
+    .view-switch button.active { background:#333; color:white; }
+    .topline { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+    h1 { font-size:clamp(27px,6vw,38px); margin:0; font-weight:550; letter-spacing:-.04em; }
+    .nav { display:flex; gap:8px; }
+    .nav button,.today { background:var(--panel); border:1px solid var(--line); border-radius:11px; width:40px; height:40px; font-size:18px; }
+    .today { width:auto; padding:0 13px; font-size:12px; margin-right:4px; }
+    .weekdays,.month-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; }
+    .weekdays { margin-bottom:8px; }
+    .weekdays div { text-align:center; color:#777; font-size:11px; padding:8px 0; }
+    .day { min-height:clamp(48px,10vw,78px); border:1px solid transparent; background:#111; border-radius:11px; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; padding:10px 3px 6px; gap:7px; position:relative; }
+    .day.out { color:#555; background:#0d0d0d; }
+    .day.selected { border-color:#eee; background:#202020; }
+    .day.today-date .num { color:white; background:#eee; color:#111; border-radius:50%; width:25px; height:25px; display:grid; place-items:center; margin-top:-4px; }
+    .num { font-size:13px; }
+    .dots { display:flex; gap:3px; min-height:5px; }
+    .dot { width:4px; height:4px; background:#ddd; border-radius:50%; }
+    .section-head { display:flex; align-items:center; justify-content:space-between; margin:28px 0 12px; }
+    .section-head h2 { font-size:16px; font-weight:550; margin:0; }
+    .muted { color:var(--muted); font-size:12px; }
+    .event-list { display:flex; flex-direction:column; gap:8px; }
+    .event { background:var(--panel); border:1px solid var(--line); border-radius:13px; padding:13px 14px; display:flex; align-items:center; gap:12px; }
+    .event-time { color:#aaa; font-size:12px; min-width:48px; }
+    .event-info { min-width:0; flex:1; }
+    .event-title { font-size:14px; font-weight:550; overflow-wrap:anywhere; }
+    .event-desc { font-size:12px; color:#888; margin-top:4px; overflow-wrap:anywhere; }
+    .event-actions { display:flex; gap:5px; }
+    .tiny { border:0; background:#242424; color:#aaa; border-radius:8px; padding:7px 9px; font-size:12px; }
+    .empty { color:#777; font-size:13px; padding:18px 2px; }
+    .year-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+    .month-card { text-align:left; background:#121212; border:1px solid var(--line); border-radius:14px; padding:13px 11px; min-height:116px; }
+    .month-card strong { display:block; font-size:14px; font-weight:550; margin-bottom:12px; }
+    .mini { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; color:#666; font-size:8px; text-align:center; }
+    .mini span { padding:2px 0; }
+    .mini .has { color:#fff; }
+    .fab { position:fixed; right:max(20px,calc((100vw - 900px)/2 + 20px)); bottom:max(22px,env(safe-area-inset-bottom)); width:55px; height:55px; border:0; border-radius:50%; background:#eee; color:#111; font-size:28px; box-shadow:0 8px 28px #0009; }
+    dialog { width:min(440px,calc(100% - 28px)); border:1px solid #333; border-radius:18px; background:#171717; color:white; padding:20px; }
+    dialog::backdrop { background:#000b; backdrop-filter:blur(4px); }
+    dialog h2 { margin:0 0 18px; font-size:19px; font-weight:550; }
+    label { display:block; color:#aaa; font-size:12px; margin:12px 0 6px; }
+    input,textarea { width:100%; background:#0d0d0d; border:1px solid #333; color:white; border-radius:10px; padding:12px; outline:none; }
+    textarea { min-height:75px; resize:vertical; }
+    .form-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
+    .primary { border:0; border-radius:10px; padding:11px 16px; background:#eee; color:#111; font-weight:600; }
+    .secondary { border:1px solid #444; border-radius:10px; padding:10px 14px; background:transparent; color:#ddd; }
+    @media(min-width:650px) { .app { padding-left:28px; padding-right:28px; } .day { min-height:88px; } .year-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="brand">NOIR&nbsp; CALENDAR</div>
+      <div class="view-switch" role="group" aria-label="Ansicht">
+        <button id="monthMode" class="active">Monat</button>
+        <button id="yearMode">Jahr</button>
+      </div>
+    </header>
+    <div class="topline">
+      <h1 id="heading"></h1>
+      <div class="nav"><button class="today" id="todayBtn">Heute</button><button id="prev" aria-label="Zurück">‹</button><button id="next" aria-label="Weiter">›</button></div>
+    </div>
+    <section id="monthView">
+      <div class="weekdays"><div>MO</div><div>DI</div><div>MI</div><div>DO</div><div>FR</div><div>SA</div><div>SO</div></div>
+      <div class="month-grid" id="calendarGrid"></div>
+      <div class="section-head"><h2 id="selectedHeading">Termine</h2><span class="muted" id="eventCount"></span></div>
+      <div class="event-list" id="eventList"></div>
+    </section>
+    <section id="yearView" hidden><div class="year-grid" id="yearGrid"></div></section>
+  </main>
+  <button class="fab" id="addBtn" aria-label="Termin hinzufügen">+</button>
+  <dialog id="eventDialog">
+    <form id="eventForm">
+      <h2 id="dialogTitle">Neuer Termin</h2>
+      <input type="hidden" id="eventId">
+      <label for="eventName">Titel</label><input id="eventName" maxlength="80" required placeholder="z. B. Training">
+      <label for="eventDate">Datum</label><input id="eventDate" type="date" required>
+      <label for="eventTime">Uhrzeit</label><input id="eventTime" type="time">
+      <label for="eventDescription">Beschreibung (optional)</label><textarea id="eventDescription" maxlength="500" placeholder="Weitere Details ..."></textarea>
+      <div class="form-actions"><button type="button" class="secondary" id="cancelBtn">Abbrechen</button><button class="primary" type="submit">Speichern</button></div>
+    </form>
+  </dialog>
+  <script>
+    const $ = id => document.getElementById(id);
+    const months = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+    const shortMonths = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+    const pad = n => String(n).padStart(2,'0');
+    const key = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    const parseDate = s => { const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); };
+    const today = new Date(); today.setHours(0,0,0,0);
+    let cursor = new Date(today.getFullYear(),today.getMonth(),1), selected = new Date(today), mode='month';
+    let events = [];
+    try { events = JSON.parse(localStorage.getItem('noir-events') || '[]'); } catch {}
+    const save = () => localStorage.setItem('noir-events',JSON.stringify(events));
+    const onDay = date => events.filter(e=>e.date===key(date)).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+    const escapeHTML = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    function render() {
+      $('monthMode').classList.toggle('active',mode==='month'); $('yearMode').classList.toggle('active',mode==='year');
+      $('monthView').hidden=mode!=='month'; $('yearView').hidden=mode!=='year'; $('addBtn').hidden=mode==='year';
+      $('heading').textContent=mode==='month'?`${months[cursor.getMonth()]} ${cursor.getFullYear()}`:`${cursor.getFullYear()}`;
+      if(mode==='month') renderMonth(); else renderYear();
+    }
+    function renderMonth() {
+      const first=new Date(cursor.getFullYear(),cursor.getMonth(),1), start=(first.getDay()+6)%7;
+      const count=new Date(cursor.getFullYear(),cursor.getMonth()+1,0).getDate();
+      const total=Math.ceil((start+count)/7)*7, grid=$('calendarGrid'); grid.innerHTML='';
+      for(let i=0;i<total;i++) {
+        const date=new Date(cursor.getFullYear(),cursor.getMonth(),i-start+1), inMonth=date.getMonth()===cursor.getMonth();
+        const dayEvents=onDay(date), btn=document.createElement('button');
+        btn.className='day'+(!inMonth?' out':'')+(key(date)===key(selected)?' selected':'')+(key(date)===key(today)?' today-date':'');
+        btn.innerHTML=`<span class="num">${date.getDate()}</span><span class="dots">${dayEvents.slice(0,3).map(()=>'<i class="dot"></i>').join('')}</span>`;
+        btn.setAttribute('aria-label',`${date.getDate()}.${date.getMonth()+1}.${date.getFullYear()}, ${dayEvents.length} Termine`);
+        btn.addEventListener('click',()=>{selected=date; if(!inMonth) cursor=new Date(date.getFullYear(),date.getMonth(),1); render();});
+        grid.appendChild(btn);
+      }
+      $('selectedHeading').textContent=selected.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
+      const list=onDay(selected); $('eventCount').textContent=list.length?`${list.length} ${list.length===1?'Termin':'Termine'}`:'';
+      $('eventList').innerHTML=list.length?list.map(e=>`<article class="event"><div class="event-time">${e.time||'Ganztägig'}</div><div class="event-info"><div class="event-title">${escapeHTML(e.title)}</div>${e.description?`<div class="event-desc">${escapeHTML(e.description)}</div>`:''}</div><div class="event-actions"><button class="tiny" data-edit="${e.id}">Bearbeiten</button><button class="tiny" data-delete="${e.id}">×</button></div></article>`).join(''):'<div class="empty">Keine Termine für diesen Tag.</div>';
+      $('eventList').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openEdit(b.dataset.edit));
+      $('eventList').querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>{events=events.filter(e=>e.id!==b.dataset.delete);save();render();});
+    }
+    function renderYear() {
+      const grid=$('yearGrid'); grid.innerHTML='';
+      months.forEach((name,m)=>{
+        const card=document.createElement('button'); card.className='month-card';
+        const first=new Date(cursor.getFullYear(),m,1), offset=(first.getDay()+6)%7, count=new Date(cursor.getFullYear(),m+1,0).getDate();
+        let mini='<div class="mini">'+['M','D','M','D','F','S','S'].map(x=>`<span>${x}</span>`).join('');
+        for(let i=0;i<offset;i++) mini+='<span></span>';
+        for(let d=1;d<=count;d++){const dt=new Date(cursor.getFullYear(),m,d); mini+=`<span class="${onDay(dt).length?'has':''}">${d}</span>`;}
+        mini+='</div>'; card.innerHTML=`<strong>${name}</strong>${mini}`;
+        card.onclick=()=>{cursor=new Date(cursor.getFullYear(),m,1);selected=new Date(cursor);mode='month';render();}; grid.appendChild(card);
+      });
+    }
+    function openNew(){ $('dialogTitle').textContent='Neuer Termin'; $('eventId').value=''; $('eventName').value=''; $('eventDate').value=key(selected); $('eventTime').value=''; $('eventDescription').value=''; $('eventDialog').showModal(); }
+    function openEdit(id){const e=events.find(x=>x.id===id); if(!e)return; $('dialogTitle').textContent='Termin bearbeiten'; $('eventId').value=e.id; $('eventName').value=e.title; $('eventDate').value=e.date; $('eventTime').value=e.time||''; $('eventDescription').value=e.description||''; $('eventDialog').showModal();}
+    $('eventForm').onsubmit=e=>{e.preventDefault(); const id=$('eventId').value||crypto.randomUUID(); const item={id,title:$('eventName').value.trim(),date:$('eventDate').value,time:$('eventTime').value,description:$('eventDescription').value.trim()}; events=events.filter(x=>x.id!==id);events.push(item);save();selected=parseDate(item.date);cursor=new Date(selected.getFullYear(),selected.getMonth(),1);$('eventDialog').close();render();};
+    $('cancelBtn').onclick=()=>$('eventDialog').close(); $('addBtn').onclick=openNew;
+    $('monthMode').onclick=()=>{mode='month';render();}; $('yearMode').onclick=()=>{mode='year';render();};
+    $('prev').onclick=()=>{if(mode==='month'){cursor=new Date(cursor.getFullYear(),cursor.getMonth()-1,1);selected=new Date(cursor);}else cursor=new Date(cursor.getFullYear()-1,cursor.getMonth(),1);render();};
+    $('next').onclick=()=>{if(mode==='month'){cursor=new Date(cursor.getFullYear(),cursor.getMonth()+1,1);selected=new Date(cursor);}else cursor=new Date(cursor.getFullYear()+1,cursor.getMonth(),1);render();};
+    $('todayBtn').onclick=()=>{cursor=new Date(today.getFullYear(),today.getMonth(),1);selected=new Date(today);mode='month';render();};
+    if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+    render();
+  </script>
+</body>
+</html>
